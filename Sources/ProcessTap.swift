@@ -22,7 +22,7 @@ final class ProcessTap {
 
         try check(AudioHardwareCreateProcessTap(tapDescription, &tapID), "AudioHardwareCreateProcessTap")
 
-        var streamDescription = try tapID.read(
+        let streamDescription = try tapID.read(
             kAudioTapPropertyFormat,
             initialValue: AudioStreamBasicDescription()
         )

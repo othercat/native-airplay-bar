@@ -17,6 +17,7 @@ final class MenuApp: NSObject, NSApplicationDelegate {
     private var go: NSButton!
     private var refreshButton: NSButton!
     private var copyButton: NSButton!
+    private var musicButton: NSButton!
     private var watch: Timer?
     private var sourceID: String?
     private var clipboardVersion: Int?
@@ -89,7 +90,10 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         picker.toolTip = "选择隔空播放扬声器"
         put(picker,275,123,86,36)
         copyButton = button("复制地址",#selector(copyURL))
-        put(copyButton,267,123,100,34)
+        put(copyButton,267,98,100,34)
+        musicButton = button("交给音乐",#selector(openInMusic))
+        musicButton.toolTip = "请系统“音乐”App 打开本机音频流，会替换其中正在播放的内容。"
+        put(musicButton,267,135,100,34)
         detail.font = .systemFont(ofSize:12,weight:.medium)
         detail.maximumNumberOfLines = 2
         put(detail,20,51,343,39)
@@ -142,13 +146,35 @@ final class MenuApp: NSObject, NSApplicationDelegate {
 
     @objc private func modeChanged(){
         picker.isHidden = usingMusic
+        musicButton.isHidden = !usingMusic
+        musicButton.isEnabled = usingMusic && session != nil
         copyButton.isHidden = !usingMusic
         copyButton.isEnabled = usingMusic && session != nil
         info.stringValue = usingMusic
-            ? "开始后复制地址。在“音乐”中按 ⌘U 打开流，再用它的隔空播放按钮选择这台 Mac 和 HomePod。"
+            ? "开始后点「交给音乐」，再用“音乐”的隔空播放按钮选两端。也可以复制地址，在“音乐”按 ⌘U 打开流。"
             : "先点开始，再点右侧隔空播放。尝试同时勾选这台 Mac 和 HomePod。若只能单选，停止并换用“音乐” App。"
         detail.textColor = .secondaryLabelColor
         detail.stringValue = "先调低音量。网易云开始播放后，点刷新即可选取。"
+    }
+
+    @objc private func openInMusic() {
+        guard let address = session?.url, usingMusic,
+              address.range(of: #"^http://127\.0\.0\.1:[0-9]{1,5}/[a-f0-9-]{36}\.aac$"#,
+                            options:.regularExpression) != nil else { return }
+        // Only a fresh app-generated loopback address is accepted. No external URLs.
+        let script = NSAppleScript(source:"""
+        with timeout of 10 seconds
+            tell application id "com.apple.Music"
+                activate
+                open location "\(address)"
+            end tell
+        end timeout
+        """)
+        var error: NSDictionary?
+        _ = script?.executeAndReturnError(&error)
+        if script == nil || error != nil {
+            info.stringValue = "未能自动打开。可点「复制地址」，在“音乐”按 ⌘U 并粘贴，随后用它的隔空播放按钮选两端。"
+        }
     }
 
     @objc private func copyURL(){
@@ -179,6 +205,7 @@ final class MenuApp: NSObject, NSApplicationDelegate {
             source.isEnabled = false
             target.isEnabled = false
             refreshButton.isEnabled = false
+            musicButton.isEnabled = usingMusic
             copyButton.isEnabled = usingMusic
             item.button?.image = NSImage(systemSymbolName:"waveform.circle.fill",accessibilityDescription:"同播运行中")
             watch = Timer.scheduledTimer(withTimeInterval:2,repeats:true) { [weak self] _ in
@@ -234,13 +261,22 @@ final class MenuApp: NSObject, NSApplicationDelegate {
 }
 
 if CommandLine.arguments.contains("--self-test") {
-    do {
-        try runChecks()
-        exit(0)
-    } catch {
-        fputs("FAIL  \(error)\n",stderr)
+    DispatchQueue.global().asyncAfter(deadline:.now()+45) {
+        fputs("FAIL  Offline check timed out.\n",stderr)
         exit(1)
     }
+    Task {
+        do {
+            try runChecks()
+            try await checkAsset()
+            exit(0)
+        } catch {
+            fputs("FAIL  \(error)\n",stderr)
+            exit(1)
+        }
+    }
+    RunLoop.main.run()
+    exit(1)
 }
 
 let app = NSApplication.shared
