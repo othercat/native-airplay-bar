@@ -2,6 +2,27 @@
 
 macOS 菜单栏实验。将选定应用的声音同时送往 Mac 内置扬声器和同一网络上的 HomePod。两个版本分开构建，不要同时取同一音源。
 
+## 用 Codex 安装最新公开版
+
+在要安装的 Mac 上，把这句话发给 Codex 即可。支持 macOS 15 及以上的 Apple 芯片和 Intel Mac，无需 Xcode 或 GitHub 账号。
+
+```text
+请按 https://github.com/othercat/native-airplay-bar 的 README，在这台 Mac 上下载、校验并安装最新版「同播」公开独立版（含公开预览版），启动后引导我设置音源和 AirPlay。需要系统授权时由我确认。
+```
+
+**给 Codex 的安装步骤**
+
+1. 检查 macOS 版本、处理器和已有安装。已安装公开版时，优先用应用内「检查更新」，由 Sparkle 通过 GitHub Releases 获取签名差分包，无法增量更新时使用完整包。已是最新版就直接打开。发现个人版（`NPBPersonalUpdates=true`）、更高版本或身份不明的同名应用时，先询问用户，勿直接覆盖。
+2. 首次安装时，读取[公开 Release 列表](https://api.github.com/repos/othercat/native-airplay-bar/releases?per_page=50)，排除草稿，**保留 Pre-release**。在带有 `appcast.xml` 的 `vX.Y.Z` 标签中，按主、次、修订号分别做数值比较，选择最高版本。不要写死版本或只查 `/releases/latest`，以免漏掉公开预览版。
+3. 从该 Release 的附件下载 `NativePlayDirect-X.Y.Z.zip` 和 `SHA256SUMS`。只核对清单中与该 ZIP 文件名完全匹配的 SHA-256。缺少附件或校验失败就停止并报告。首次安装无需下载差分包、克隆仓库或编译源码。
+4. 用 `ditto -x -k` 解压到临时目录，用 `codesign --verify --deep --strict` 检查 `NativePlayDirect.app`。确认版本与标签一致、应用标识为 `io.github.othercat.native-airplay-bar.direct` 且未启用个人更新通道。全部通过后安装到 `~/Applications/NativePlayDirect.app`，启动并报告版本、路径和菜单栏运行状态。
+5. 当前公开预览版为临时签名，未经 Apple 公证。若系统阻止打开，引导用户在「系统设置 → 隐私与安全性」中自行确认。保留系统安全检查和隔离属性，不要重新签名。升级后可能需要重新授权。
+6. 引导用户选择正在播放的音源并确认系统音频录制权限。原生 AirPlay 面板只选远端音箱，在同播主界面勾选「同时播放 Mac 内置扬声器」，首次从 0 ms 开始试听。手动选音箱无需辅助功能或麦克风。未经用户同意不要启用本机 MCP。
+
+也可以[手动下载公开版](https://github.com/othercat/native-airplay-bar/releases)。以后点应用内「检查更新」即可。
+
+## 项目与实机验证
+
 **当前为技术验证版。** [“音乐”版](docs/results/TASK-01.md)和[独立版](docs/results/TASK-01-direct.md)都在一台 MacBook Pro 和一台 HomePod mini 上通过了双端听音确认。独立版使用网易云播放本地测试音时，用户确认零偏移下两端同拍。其他设备、网络或重连后的偏移可能不同。
 
 [实机验收步骤](docs/tasks/TASK-01.md) · [Codex 开工说明](docs/prompts/CODEX-TASK-01.md) · [自动化测试](https://github.com/othercat/native-airplay-bar/actions/workflows/verify.yml)
