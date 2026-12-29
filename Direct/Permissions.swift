@@ -33,7 +33,7 @@ final class PermissionPanel: NSObject {
         put(ax,18,135,285,24)
         put(NSButton(title:"引导授权",target:self,action:#selector(requestAX)),314,132,124,31)
         put(NSTextField(wrappingLabelWithString:"辅助功能仅用于 MCP 自动读取和切换本应用的系统选路面板。手选音箱、控制偏移和本机输出均无需此权限。"),20,80,410,48)
-        put(NSTextField(wrappingLabelWithString:"勾选「允许本机 MCP」后，同一用户下的本机程序可控制音源和播放。退出即关闭。"),20,15,410,50)
+        put(NSTextField(wrappingLabelWithString:"勾选后，同一用户下的本机程序可控制音源和播放。退出时停止服务，下次启动恢复勾选。取消勾选可停用。"),20,15,410,50)
         refresh()
     }
     func show() {

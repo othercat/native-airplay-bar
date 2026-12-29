@@ -41,3 +41,11 @@ jobs:
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
           python3 Tests/check.py
+      - name: Stage tested executable for personal signing on the Mac
+        if: github.event_name == 'push' && github.repository == 'othercat/native-airplay-bar' && github.ref == 'refs/heads/task/task-01-native-playback'
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-input-${{ github.sha }}
+          path: build/NativePlayDirect.app/Contents/MacOS/NativePlayDirect
+          if-no-files-found: error
+          retention-days: 3

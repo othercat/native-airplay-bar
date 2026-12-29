@@ -6,6 +6,7 @@ typealias JSON = [String:Any]
 
 enum MCP {
     static let portKey = "localControllerPort"
+    static let enabledKey = "allowLocalMCP"
     static let limit = 65536
     static let queue = DispatchQueue(label:"bar.control")
     static let tools: [JSON] = {

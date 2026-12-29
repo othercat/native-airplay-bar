@@ -5,8 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:?output directory required}"
 previous="${2:-}"
-app="$PWD/build/NativePlayDirect.app"
+app="${3:-$PWD/build/NativePlayDirect.app}"
 info="$app/Contents/Info.plist"
+if [[ -z "${3:-}" ]] && plutil -extract NPBPersonalUpdates raw "$info" >/dev/null 2>&1; then
+    echo "A personal build cannot be packaged for public release." >&2
+    exit 1
+fi
 version="$(plutil -extract CFBundleShortVersionString raw "$info")"
 build="$(plutil -extract CFBundleVersion raw "$info")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$build" =~ ^[1-9][0-9]*$ ]]
@@ -33,7 +37,14 @@ if [[ -n "$previous" ]]; then
 fi
 prefix="https://github.com/othercat/native-airplay-bar/releases/download/v$version/"
 args=(--download-url-prefix "$prefix" --versions "$build" --maximum-versions 1 --maximum-deltas 1 "$assets")
-if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+if [[ -n "${3:-}" ]]; then
+    [[ -z "${CI:-}" && -z "${GITHUB_ACTIONS:-}" && -z "${SPARKLE_PRIVATE_KEY:-}" ]]
+    [[ "$(plutil -extract NPBPersonalUpdates raw "$info")" == true ]]
+    # Relative URLs let the signed feed use a new loopback port at each check.
+    prefix=""
+    args[1]="./"
+    "$tools/generate_appcast" --account io.github.othercat.native-airplay-bar.direct.personal "${args[@]}"
+elif [[ -n "${GITHUB_ACTIONS:-}" ]]; then
     : "${SPARKLE_PRIVATE_KEY:?missing signing key}"
     printf '%s' "$SPARKLE_PRIVATE_KEY" | env -u SPARKLE_PRIVATE_KEY "$tools/generate_appcast" --ed-key-file - "${args[@]}"
 else

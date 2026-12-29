@@ -5,16 +5,31 @@ extension DirectApp {
     @objc func showPermissions() { permissions.show() }
     @objc func changedSource() { permissions.selectSource() }
 
+    func restoreControl() {
+        if UserDefaults.standard.bool(forKey:MCP.enabledKey) {
+            control.state = .on
+            changeControl()
+        }
+    }
     @objc func changeControl() {
-        if control.state == .on {
+        if control.state == .off {
+            closeControl()
+        } else if controlPort == nil {
             controlPort = MCP.listen(self)
-            if controlPort == nil { control.state = .off; status.stringValue = "无法启动本机 MCP。" }
-        } else { closeControl() }
+            if controlPort == nil {
+                control.state = .off
+                status.stringValue = "无法启动本机 MCP，已关闭。请重新勾选。"
+            }
+        }
+        UserDefaults.standard.set(controlPort != nil,forKey:MCP.enabledKey)
     }
     func closeControl() {
         if let controlPort {
+            let name = CFMessagePortGetName(controlPort) as String?
             CFMessagePortInvalidate(controlPort)
-            UserDefaults.standard.removeObject(forKey:MCP.portKey)
+            if let name, UserDefaults.standard.string(forKey:MCP.portKey) == name {
+                UserDefaults.standard.removeObject(forKey:MCP.portKey)
+            }
         }
         controlPort = nil
     }

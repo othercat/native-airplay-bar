@@ -59,9 +59,21 @@ final class DirectApp: NSObject, NSApplicationDelegate {
         put(access,16,400,134,32)
         control.target = self
         control.action = #selector(changeControl)
+        control.toolTip = "记住这项选择。开启时，同一用户下的本机程序可以控制音源和播放。"
         put(control,159,401,147,28)
         #if canImport(Sparkle)
-        put(NSButton(title:"检查更新",target:updates,action:#selector(Updates.check(_:))),319,400,101,32)
+        if Updates.personal {
+            let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+            panel.title = "同播 · 个人版 " + version
+        }
+        let updateButton = NSButton(title:"检查更新",target:updates,action:#selector(Updates.check(_:)))
+        if Updates.personal, let last = UserDefaults.standard.dictionary(forKey:"personalLastDownload") as? [String:String],
+           last["build"] == Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String,
+           let bytes = last["bytes"] {
+            let kind = last["kind"] == "delta" ? "增量包" : "完整包"
+            updateButton.toolTip = "此版本上次下载了\(kind)，共 \(bytes) 字节。"
+        }
+        put(updateButton,319,400,101,32)
         #endif
         let separator = NSBox()
         separator.boxType = .separator
@@ -115,6 +127,7 @@ final class DirectApp: NSObject, NSApplicationDelegate {
         put(NSButton(title:"退出",target:NSApp,action:#selector(NSApplication.terminate(_:))),338,12,82,32)
         refresh()
         permissions.attach(self)
+        restoreControl()
         panel.center()
         show()
         let timer = Timer(timeInterval:0.1,repeats:true) { [weak self] _ in self?.observe() }

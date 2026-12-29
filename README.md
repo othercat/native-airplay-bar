@@ -69,3 +69,5 @@ GitHub Actions 的验证和预览发布都只使用 macOS。音频队列和本�
 ## 许可和来源
 
 项目整体按 [GNU GPL 第 3 版](LICENSE) 发布（`GPL-3.0-only`）。第三方 MIT 文件保留原有许可及版权，详见 [NOTICE.md](NOTICE.md)。
+
+个人签名的自用构建可使用[本机个人更新通道](docs/release.md#个人更新通道)。公开版仍从 GitHub Releases 获取更新。
