@@ -35,18 +35,9 @@ jobs:
           python3 Tests/mcp.py build/NativePlayDirect.app/Contents/MacOS/NativePlayDirect
       - name: Check Music handoff script and speaker selection without playing audio
         run: build/NativePlayBar.app/Contents/MacOS/NativePlayBar --check-ui
-  portable:
-    name: Audio queue and local stream
-    runs-on: ubuntu-latest
-    timeout-minutes: 7
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Install the test decoder if missing
+      - name: Check audio queue and local stream
         run: |
           if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
-      - run: python3 Tests/check.py
+          python3 Tests/check.py

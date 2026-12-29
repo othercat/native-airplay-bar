@@ -13,7 +13,8 @@ final class DirectApp: NSObject, NSApplicationDelegate {
     let permissions = PermissionPanel()
     let access = NSButton(title:"权限",target:nil,action:nil)
     let control = NSButton(checkboxWithTitle:"允许本机 MCP",target:nil,action:nil)
-    let groupLabel = NSTextField(labelWithString:"隔空播放   选择一台远端音箱")
+    static let routeHint = "只选远端音箱，本机用下方开关"
+    let groupLabel = NSTextField(labelWithString:DirectApp.routeHint)
     #if canImport(Sparkle)
     let updates = Updates()
     #endif
@@ -68,6 +69,7 @@ final class DirectApp: NSObject, NSApplicationDelegate {
         input.target = self
         input.action = #selector(changedSource)
         picker.isRoutePickerButtonBordered = true
+        picker.toolTip = "只选远端音箱。选本机会把主播放切回 Mac，同时开启内置扬声器可能出现重音。"
         put(input,16,350,314,30)
         refreshButton.target = self
         refreshButton.action = #selector(refresh)
@@ -203,7 +205,8 @@ final class DirectApp: NSObject, NSApplicationDelegate {
     }
     func observe() {
         permissions.refresh()
-        groupLabel.stringValue = players.count == 1 ? "隔空播放   选择一台远端音箱" : "MCP 输出组 · \(players.count) 台   右侧为第一台"
+        let prefix = players.count == 1 ? "" : "第 1/\(players.count) 路 · "
+        groupLabel.stringValue = prefix + Self.routeHint
         guard let s = session else { return }
         if s.appID != nil && s.receivedAudio { permissions.verified() }
         if players.count > 1 && !scheduled && players.allSatisfy({$0.currentItem?.status == .readyToPlay}) {
