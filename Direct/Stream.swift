@@ -6,10 +6,6 @@ import UniformTypeIdentifiers
 enum PCMDepth: Int, CaseIterable {
     case standard = 16, high = 24
     var frameBytes: Int { rawValue / 8 * 2 }
-    var scale: Double { Double(1 << (rawValue-1)) }
-    static func saved(_ prefs:UserDefaults) -> Self {
-        Self(rawValue:prefs.integer(forKey:"airPCMDepth")) ?? .standard
-    }
 }
 
 // Virtual stereo WAV. The player's absolute byte offsets index a bounded PCM history.

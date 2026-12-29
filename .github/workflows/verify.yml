@@ -1,11 +1,16 @@
 name: Verify
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, 'task/**']
     paths:
       - 'Sources/**'
+      - 'Direct/**'
+      - 'scripts/**'
+      - '.github/workflows/release.yml'
+      - 'build-direct.sh'
       - 'Tests/**'
       - 'Info.plist'
+      - 'NativePlayBar.entitlements'
       - 'build.sh'
       - '.github/workflows/verify.yml'
   pull_request:
@@ -23,7 +28,12 @@ jobs:
           persist-credentials: false
       - run: xcrun swiftc --version
       - run: bash build.sh --test
-      - name: Check the native picker and both panel states without playing audio
+      - name: Verify preview bundle and MCP
+        run: |
+          bash scripts/sparkle.sh "$RUNNER_TEMP/sparkle"
+          SPARKLE="$RUNNER_TEMP/sparkle" ARCHS="arm64 x86_64" bash build-direct.sh --test
+          python3 Tests/mcp.py build/NativePlayDirect.app/Contents/MacOS/NativePlayDirect
+      - name: Check Music handoff script and speaker selection without playing audio
         run: build/NativePlayBar.app/Contents/MacOS/NativePlayBar --check-ui
   portable:
     name: Audio queue and local stream

@@ -12,11 +12,11 @@ final class ProcessTap {
     private var ioProcID: AudioDeviceIOProcID?
     init(_ ids: [AudioObjectID]) { processObjects = ids }
 
-    func start(queue: OpaquePointer) throws -> Int {
+    func start(queue: OpaquePointer, mute: Bool = true) throws -> Int {
         guard !processObjects.isEmpty else { throw BarError("请先在网易云 App 播放，再刷新音源。") }
         let tapDescription = CATapDescription(stereoMixdownOfProcesses:processObjects)
         tapDescription.uuid = UUID()
-        tapDescription.muteBehavior = .mutedWhenTapped
+        if mute { tapDescription.muteBehavior = .mutedWhenTapped }
         tapDescription.name = "NativePlayBar"
         tapDescription.isPrivate = true
 
@@ -26,12 +26,10 @@ final class ProcessTap {
             kAudioTapPropertyFormat,
             initialValue: AudioStreamBasicDescription()
         )
-        let rate = Int(streamDescription.mSampleRate.rounded())
         guard streamDescription.mFormatID == kAudioFormatLinearPCM,
               (streamDescription.mFormatFlags & kAudioFormatFlagIsFloat) != 0,
               streamDescription.mBitsPerChannel == 32,
-              streamDescription.mChannelsPerFrame == 2,
-              rate >= 8000 && rate <= 192000 else {
+              streamDescription.mChannelsPerFrame == 2 else {
             throw BarError("取音格式不兼容。请先将系统输出切回内置扬声器。")
         }
         let output = try AudioObjectID.system.read(kAudioHardwarePropertyDefaultOutputDevice,
@@ -58,6 +56,12 @@ final class ProcessTap {
             AudioHardwareCreateAggregateDevice(description as CFDictionary, &aggregateID),
             "AudioHardwareCreateAggregateDevice"
         )
+        // The IOProc runs on the aggregate's clock. The tap can advertise
+        // 48 kHz even when the aggregate delivers 44,100 frames per second.
+        let clock = try aggregateID.read(kAudioDevicePropertyNominalSampleRate,initialValue:Double(0))
+        guard clock == 44100 || clock == 48000 else {
+            throw BarError("当前取音设备不支持 44.1 或 48 kHz，请切回内置扬声器。")
+        }
 
         try check(
             AudioDeviceCreateIOProcIDWithBlock(&ioProcID, aggregateID, nil) { _, input, _, _, _ in
@@ -66,7 +70,7 @@ final class ProcessTap {
             "AudioDeviceCreateIOProcIDWithBlock"
         )
         try check(AudioDeviceStart(aggregateID, ioProcID), "AudioDeviceStart")
-        return rate
+        return Int(clock)
     }
 
     func stop() {

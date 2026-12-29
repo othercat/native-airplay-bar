@@ -19,7 +19,7 @@ void np_ticks(int16_t *pcm,unsigned frames,unsigned rate,uint64_t start);
 void np_receive(NPQueue *q, const AudioBufferList *bl);
 #endif
 
-// Only the optional Music.app relay creates a listening socket.
+// Only the Music.app relay creates a listening socket.
 typedef struct NPLocal NPLocal;
 NPLocal *np_local_open(const char *key);
 uint16_t np_local_port(NPLocal *s);

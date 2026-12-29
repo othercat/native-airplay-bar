@@ -21,9 +21,10 @@ cp -R Licenses "$app/Contents/Resources/"
 xcrun --sdk macosx clang -std=c11 -O2 -target "$target" -Wall -Wextra -c Sources/Bridge.c -o "$stage/Bridge.o"
 xcrun --sdk macosx swiftc -swift-version 5 -O -target "$target" \
     -import-objc-header Sources/Bridge.h Sources/*.swift "$stage/Bridge.o" \
-    -framework AppKit -framework AVKit -framework AVFoundation -framework AudioToolbox -framework CoreAudio \
+    -framework AppKit -framework AVFoundation -framework AudioToolbox -framework CoreAudio \
     -o "$app/Contents/MacOS/NativePlayBar"
-codesign --force --sign "${CODESIGN_IDENTITY:--}" "$app"
+plutil -lint NativePlayBar.entitlements
+codesign --force --options runtime --entitlements NativePlayBar.entitlements --sign "${CODESIGN_IDENTITY:--}" "$app"
 codesign --verify --strict "$app"
 if [[ "$mode" == --test ]]; then
     "$app/Contents/MacOS/NativePlayBar" --self-test

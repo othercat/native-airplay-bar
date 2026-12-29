@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import CoreAudio
-import AVFoundation
-
-struct BarError: LocalizedError {
-    let message: String
-    init(_ message:String){ self.message = message }
-    var errorDescription: String? { message }
-}
 
 /// One producer, one native player. No second local output or delay correction.
 final class Session {
@@ -15,7 +8,6 @@ final class Session {
     private let fifo: OpaquePointer
     private var tap: ProcessTap?
     private var timer: DispatchSourceTimer?
-    private var stream: Stream?
     private var radio: Radio?
     private var rate = 48000
     private var frame: UInt64 = 0
@@ -35,7 +27,7 @@ final class Session {
         fifo = q
     }
 
-    func start(appID: String?, music: Bool, player: AVPlayer) throws {
+    func start(appID: String?) throws {
         test = appID == nil
         if let id = appID {
             guard id != Bundle.main.bundleIdentifier, id != "com.apple.Music" else {
@@ -46,19 +38,7 @@ final class Session {
             tap = source
             rate = try source.start(queue:fifo)
         }
-        if music {
-            radio = try Radio(rate:rate)
-        } else {
-            let live = Stream(rate:rate,queue:work)
-            stream = live
-            work.sync { live.writePCM(nil, count: rate * 4) }
-            let item = AVPlayerItem(asset:live.asset)
-            item.preferredForwardBufferDuration = 0.6
-            player.allowsExternalPlayback = true
-            player.automaticallyWaitsToMinimizeStalling = false
-            player.replaceCurrentItem(with:item)
-            player.playImmediately(atRate:1)
-        }
+        radio = try Radio(rate:rate)
         begin = ProcessInfo.processInfo.systemUptime
         lastRead = begin
         let t = DispatchSource.makeTimerSource(queue:work)
@@ -95,13 +75,7 @@ final class Session {
         }
         if n > 0 {
             frame += UInt64(n)
-            if let live = stream {
-                if live.end + n*4 >= live.size - 65536 {
-                    notify("本次播放已达到内存流的长度上限。请重新开始。",failed:true)
-                    return
-                }
-                samples.withUnsafeBytes { live.writePCM($0.baseAddress,count:n*4) }
-            } else if let relay = radio, listener {
+            if let relay = radio, listener {
                 do {
                     try samples.withUnsafeBufferPointer { p in
                         if let ptr = p.baseAddress { try relay.append(ptr,count:n) }
@@ -112,8 +86,9 @@ final class Session {
         if now - lastMessage > 0.75 {
             lastMessage = now
             let source = test ? "每秒一次测试音" : (now-lastSignal < 2 ? "已收到应用声音" : "等待应用发声或录音授权")
-            let target = radio != nil ? (listener ? "本机客户端已连接" : "等待“音乐”打开流") : "独立播放器"
-            notify("\(source)  ·  \(target)",failed:false)
+            let target = listener ? "本机客户端已连接" : "等待“音乐”打开流"
+            let format = rate == 44100 ? "44.1" : "48"
+            notify("\(source) · \(target) · \(format) kHz",failed:false)
         }
     }
 
@@ -130,8 +105,6 @@ final class Session {
         timer = nil
         work.sync {
             closed = true
-            stream?.close()
-            stream = nil
             radio = nil
         }
     }

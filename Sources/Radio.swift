@@ -2,7 +2,7 @@
 import AVFoundation
 import Foundation
 
-/// Optional, loopback-only path to macOS Music's own speaker picker.
+/// Loopback-only path to macOS Music's own speaker picker.
 /// All use except setup/destruction runs on the audio worker's serial queue.
 final class Radio {
     let url: String
@@ -13,19 +13,24 @@ final class Radio {
     private let rate: UInt32
     private var pending = 0
     private(set) var frameCount = 0
+    var bitRate: Int { converter.bitRate }
+    var bitRateStrategy: String? { converter.bitRateStrategy }
 
     init(rate: Int) throws {
         guard rate == 44100 || rate == 48000 else {
             throw BarError("“音乐”入口只支持 44.1 和 48 kHz，请先切回内置扬声器。")
         }
         let settings: [String:Any] = [AVFormatIDKey:kAudioFormatMPEG4AAC,
-            AVSampleRateKey:Double(rate), AVNumberOfChannelsKey:2, AVEncoderBitRateKey:256000]
+            AVSampleRateKey:Double(rate), AVNumberOfChannelsKey:2]
         guard let source = AVAudioFormat(standardFormatWithSampleRate:Double(rate), channels:2),
               let dest = AVAudioFormat(settings:settings),
               let encoder = AVAudioConverter(from:source,to:dest),
               let buffer = AVAudioPCMBuffer(pcmFormat:source,frameCapacity:1024) else {
             throw BarError("系统未能建立 AAC 编码器。")
         }
+        // AVAudioFormat alone does not configure the AAC encoder's bit rate.
+        encoder.bitRateStrategy = AVAudioBitRateStrategy_Constant
+        encoder.bitRate = 256000
         let key = UUID().uuidString.lowercased()
         guard let socket = key.withCString({np_local_open($0)}) else {
             throw BarError("无法建立仅限本机访问的临时音频流。")

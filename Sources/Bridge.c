@@ -94,7 +94,8 @@ void np_ticks(int16_t *pcm,unsigned frames,unsigned rate,uint64_t start){
     }
 }
 
-// Optional local-only live AAC stream for Music. One random endpoint per run.
+#ifndef NP_DIRECT
+// Local-only live AAC stream for Music. One random endpoint per run.
 // Nonblocking, bounded client queues. No file reads. Never listens on a LAN address.
 #define MAX_CLIENTS 6
 typedef struct {int fd,live,age;size_t used;char request[8192];} Client;
@@ -190,3 +191,4 @@ void np_local_close(NPLocal *s){
     for(int i=0;i<MAX_CLIENTS;i++)drop(&s->clients[i]);
     free(s);
 }
+#endif

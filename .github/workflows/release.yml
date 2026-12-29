@@ -1,0 +1,50 @@
+name: Publish macOS preview
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency:
+  group: macos-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'othercat/native-airplay-bar'
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate tag and prepare Sparkle
+        run: |
+          [[ "$GITHUB_REF_NAME" == "v$(plutil -extract CFBundleShortVersionString raw Direct/Info.plist)" ]]
+          bash scripts/sparkle.sh "$RUNNER_TEMP/sparkle"
+          echo "SPARKLE=$RUNNER_TEMP/sparkle" >> "$GITHUB_ENV"
+      - name: Build and test universal app
+        run: |
+          ARCHS="arm64 x86_64" bash build-direct.sh --test
+          bin=build/NativePlayDirect.app/Contents/MacOS/NativePlayDirect
+          arches="$(xcrun lipo -archs "$bin")"
+          [[ " $arches " == *" arm64 "* && " $arches " == *" x86_64 "* ]]
+          python3 Tests/mcp.py "$bin"
+      - name: Fetch previous update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/previous-release.sh "$RUNNER_TEMP/previous"
+      - name: Sign updates and test incremental reconstruction
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          args=()
+          if [[ -f "$RUNNER_TEMP/previous/previous.zip" ]]; then args+=("$RUNNER_TEMP/previous/previous.zip"); fi
+          bash scripts/package.sh "$RUNNER_TEMP/publish" "${args[@]}"
+      - name: Publish prerelease after verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+            --title "同播独立版 $GITHUB_REF_NAME · macOS 预览版" \
+            --notes-file docs/preview.md "$RUNNER_TEMP"/publish/*

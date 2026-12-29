@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>同播独立版</string>
+	<key>CFBundleExecutable</key>
+	<string>NativePlayDirect</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.othercat.native-airplay-bar.direct</string>
+	<key>CFBundleName</key>
+	<string>NativePlayDirect</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>200</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>仅获取你选定的应用所播放的声音，交给原生播放器。录音不会写入文件。</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/othercat/native-airplay-bar/releases/download/v0.2.0/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>R1y1fFLaoEM3lc7m7zbmJL0T7ljSmFB0aAYfFBxxgwc=</string>
+</dict>
+</plist>

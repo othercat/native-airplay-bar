@@ -13,8 +13,6 @@
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAudioCaptureUsageDescription</key><string>仅获取你选定的应用所播放的声音，交给原生播放器。录音不会写入文件。</string>
-    <key>NSLocalNetworkUsageDescription</key><string>通过系统的隔空播放控件选择同一网络上的扬声器。</string>
-    <key>NSAppleEventsUsageDescription</key><string>仅在点击“交给音乐”时，请系统“音乐”App 播放当前本机临时音频流。</string>
-    <key>NSBonjourServices</key><array><string>_airplay._tcp</string><string>_raop._tcp</string></array>
+    <key>NSAppleEventsUsageDescription</key><string>读取“音乐”中的隔空播放扬声器和勾选状态，点“交给音乐”时选择这些扬声器并播放本机音频流。</string>
 </dict>
 </plist>
