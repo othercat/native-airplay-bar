@@ -4,8 +4,9 @@
 Requires Python 3, a C compiler and ffmpeg (tests only).
 """
 import ctypes as C
+from contextlib import contextmanager
 from pathlib import Path
-import socket, subprocess as sp, tempfile
+import select, socket, subprocess as sp, tempfile, time
 src=Path(__file__).resolve().parents[1]/'Sources'
 with tempfile.TemporaryDirectory() as folder:
     path=Path(folder)/'core.so'
@@ -59,20 +60,38 @@ for rate in (44100,48000):
     s=start(key)
     assert s
     addr=('127.0.0.1',port(s))
+    @contextmanager
     def request(method,path):
-        sock=socket.create_connection(addr,timeout=2)
-        sock.sendall(method+b' /'+path+b'.aac HTTP/1.1\r\nHost: localhost\r\n\r\n')
-        for _ in range(8): poll(s)
-        return sock
-    with request(b'GET',b'wrong') as bad:
-        assert b'404' in bad.recv(512)
-    with request(b'HEAD',key) as head:
-        assert b'audio/aac' in head.recv(512)
-    with request(b'GET',key) as good:
-        assert b'200 OK' in good.recv(512)
+        with socket.create_connection(addr,timeout=2) as sock:
+            sock.sendall(method+b' /'+path+b'.aac HTTP/1.1\r\nHost: localhost\r\n')
+            # Exercise a split request. The nonblocking server also needs polling
+            # while the client waits for the response, even on loopback.
+            poll(s)
+            sock.sendall(b'\r\n')
+            deadline=time.monotonic()+2
+            headers=b''
+            while b'\r\n\r\n' not in headers:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f'No complete HTTP response for {method!r}')
+                poll(s)
+                if not select.select([sock],[],[],0.005)[0]:
+                    continue
+                chunk=sock.recv(512)
+                assert chunk, 'Connection closed before the response headers'
+                headers+=chunk
+            yield sock,headers
+    with request(b'GET',b'wrong') as (_,headers):
+        assert b'404' in headers
+    with request(b'HEAD',key) as (_,headers):
+        assert b'audio/aac' in headers
+    with request(b'GET',key) as (good,headers):
+        assert b'200 OK' in headers
         for p in packets: pack(s,p,len(p),rate)
         close(s)
         received=b''.join(iter(lambda:good.recv(65536),b''))
+    with socket.socket() as client:
+        client.settimeout(1)
+        assert client.connect_ex(addr)!=0, 'Stopped stream still accepts connections'
     raw=sp.run(['ffmpeg','-v','error','-f','aac','-i','pipe:0','-f','s16le','pipe:1'],
                input=received,stdout=sp.PIPE,check=True).stdout
     assert len(raw)>=len(pcm) and any(raw)

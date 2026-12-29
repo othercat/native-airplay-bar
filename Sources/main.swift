@@ -47,9 +47,21 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         assemble()
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPanel()
+        return true
+    }
+
     // Construct both panel states without showing the picker, tapping an app or opening Music.
     func verifyInterface() throws {
         buildPanel()
+        modeChanged()
+        guard usingMusic, picker.isHidden, !copyButton.isHidden, !musicButton.isHidden,
+              !copyButton.isEnabled, musicButton.isEnabled,
+              !copyButton.frame.intersects(musicButton.frame) else {
+            throw BarError("Expected a ready Music handoff and no stale stream at launch")
+        }
+        target.selectedSegment = 0
         modeChanged()
         guard picker.player === player, !picker.isHidden, copyButton.isHidden, musicButton.isHidden,
               panel.contentView?.bounds.contains(picker.frame) == true else {
@@ -57,10 +69,8 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         }
         target.selectedSegment = 1
         modeChanged()
-        guard picker.isHidden, !copyButton.isHidden, !musicButton.isHidden,
-              !copyButton.isEnabled, !musicButton.isEnabled,
-              !copyButton.frame.intersects(musicButton.frame) else {
-            throw BarError("Music handoff controls are inconsistent")
+        guard musicButton.isEnabled, !copyButton.isEnabled, picker.isHidden else {
+            throw BarError("Music handoff unavailable after switching back")
         }
         print("PASS  AppKit panel, AVRoutePickerView.player binding and idle Music controls.")
     }
@@ -96,7 +106,7 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         target.setWidth(136,forSegment:0)
         target.setWidth(136,forSegment:1)
         target.trackingMode = .selectOne
-        target.selectedSegment = 0
+        target.selectedSegment = 1
         target.target = self
         target.action = #selector(modeChanged)
         put(target,73,202,289,31)
@@ -169,18 +179,21 @@ final class MenuApp: NSObject, NSApplicationDelegate {
     @objc private func modeChanged(){
         picker.isHidden = usingMusic
         musicButton.isHidden = !usingMusic
-        musicButton.isEnabled = usingMusic && session != nil
+        musicButton.isEnabled = usingMusic
         copyButton.isHidden = !usingMusic
         copyButton.isEnabled = usingMusic && session != nil
+        go.title = usingMusic ? "仅启动流" : "开始播放"
         info.stringValue = usingMusic
-            ? "开始后点「交给音乐」，再用“音乐”的隔空播放按钮选两端。也可以复制地址，在“音乐”按 ⌘U 打开流。"
-            : "先点开始，再点右侧隔空播放。尝试同时勾选这台 Mac 和 HomePod。若只能单选，停止并换用“音乐” App。"
+            ? "点「交给音乐」会替换“音乐”当前播放的内容。再在“音乐”的隔空播放中同时勾选这台 Mac 和 HomePod。"
+            : "点开始，再点右侧隔空播放。若选 HomePod 后本机被取消，请停止并改用“音乐” App 双播。"
         detail.textColor = .secondaryLabelColor
         detail.stringValue = "先调低音量。网易云开始播放后，点刷新即可选取。"
     }
 
     @objc private func openInMusic() {
-        guard let address = session?.url, usingMusic,
+        guard usingMusic else { return }
+        if session == nil { toggleSession() }
+        guard let address = session?.url,
               address.range(of: #"^http://127\.0\.0\.1:[0-9]{1,5}/[a-f0-9-]{36}\.aac$"#,
                             options:.regularExpression) != nil else { return }
         // Only a fresh app-generated loopback address is accepted. No external URLs.
@@ -196,6 +209,8 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         _ = script?.executeAndReturnError(&error)
         if script == nil || error != nil {
             info.stringValue = "未能自动打开。可点「复制地址」，在“音乐”按 ⌘U 并粘贴，随后用它的隔空播放按钮选两端。"
+        } else {
+            info.stringValue = "在“音乐”的隔空播放中同时勾选这台 Mac 和 HomePod。若未连接，可复制地址，在“音乐”按 ⌘U 打开。"
         }
     }
 
@@ -229,6 +244,9 @@ final class MenuApp: NSObject, NSApplicationDelegate {
             refreshButton.isEnabled = false
             musicButton.isEnabled = usingMusic
             copyButton.isEnabled = usingMusic
+            if usingMusic {
+                info.stringValue = "点「交给音乐」会替换当前播放。也可复制地址，在“音乐”按 ⌘U 打开。停止同播可恢复音源直放。"
+            }
             item.button?.image = NSImage(systemSymbolName:"waveform.circle.fill",accessibilityDescription:"同播运行中")
             watch = Timer.scheduledTimer(withTimeInterval:2,repeats:true) { [weak self] _ in
                 self?.checkState()
@@ -264,7 +282,6 @@ final class MenuApp: NSObject, NSApplicationDelegate {
             NSPasteboard.general.clearContents()
         }
         clipboardVersion = nil
-        go.title = "开始播放"
         item.button?.image = NSImage(systemSymbolName:"airplayaudio",accessibilityDescription:"同播")
         source.isEnabled = true
         target.isEnabled = true
