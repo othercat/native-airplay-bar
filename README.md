@@ -4,6 +4,8 @@ macOS 菜单栏实验。只接收选定 Mac 应用的声音，把一条音频流
 
 **当前为技术验证版。** 请先确认原生面板能同时勾选“这台 Mac”和 HomePod，并实际听到两端同步出声。能同时选择多台远程音箱，仍然需要单独验证本机是否能加入。
 
+[实机验收步骤](docs/tasks/TASK-01.md) · [Codex 开工说明](docs/prompts/CODEX-TASK-01.md) · [自动化测试](https://github.com/othercat/native-airplay-bar/actions/workflows/verify.yml)
+
 ## 运行
 
 在装有 Xcode 16 或更高版本命令行工具的 macOS 15 及以上系统中执行
@@ -35,7 +37,7 @@ open build/NativePlayBar.app
 
 ## 测试
 
-`bash build.sh --test` 验证 macOS 编译、签名、WAVE 封装与系统 AAC 编码。额外的 `python3 Tests/check.py` 需要 Python 3、C 编译器和 FFmpeg，验证音频队列及本机传输。自动化测试不连接 HomePod，不能证明设备同步。
+`bash build.sh --test` 验证 macOS 编译、签名、内存 WAVE 流经 AVFoundation 读回的 PCM 与系统 AAC 编码。执行 `build/NativePlayBar.app/Contents/MacOS/NativePlayBar --check-ui` 检查两个面板状态和原生控件的播放器绑定。额外的 `python3 Tests/check.py` 需要 Python 3、C 编译器和 FFmpeg，验证音频队列及本机传输。自动化测试不连接 HomePod，不能证明设备同步。
 
 ## 许可和来源
 

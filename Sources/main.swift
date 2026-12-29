@@ -30,6 +30,13 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         item.button?.target = self
         item.button?.action = #selector(togglePanel)
         item.button?.toolTip = "同播 · NativePlayBar"
+        buildPanel()
+        refresh()
+        modeChanged()
+        showPanel()
+    }
+
+    private func buildPanel() {
         panel = NSPanel(contentRect:NSRect(x:0,y:0,width:382,height:337),
                         styleMask:[.titled,.closable,.utilityWindow], backing:.buffered,defer:false)
         panel.isReleasedWhenClosed = false
@@ -38,9 +45,24 @@ final class MenuApp: NSObject, NSApplicationDelegate {
         panel.isFloatingPanel = true
         panel.collectionBehavior = [.moveToActiveSpace,.fullScreenAuxiliary]
         assemble()
-        refresh()
+    }
+
+    // Construct both panel states without showing the picker, tapping an app or opening Music.
+    func verifyInterface() throws {
+        buildPanel()
         modeChanged()
-        showPanel()
+        guard picker.player === player, !picker.isHidden, copyButton.isHidden, musicButton.isHidden,
+              panel.contentView?.bounds.contains(picker.frame) == true else {
+            throw BarError("Independent player picker is missing or unbound")
+        }
+        target.selectedSegment = 1
+        modeChanged()
+        guard picker.isHidden, !copyButton.isHidden, !musicButton.isHidden,
+              !copyButton.isEnabled, !musicButton.isEnabled,
+              !copyButton.frame.intersects(musicButton.frame) else {
+            throw BarError("Music handoff controls are inconsistent")
+        }
+        print("PASS  AppKit panel, AVRoutePickerView.player binding and idle Music controls.")
     }
 
     private func put(_ view:NSView,_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ h:CGFloat){
@@ -282,5 +304,14 @@ if CommandLine.arguments.contains("--self-test") {
 let app = NSApplication.shared
 let menu = MenuApp()
 app.setActivationPolicy(.accessory)
+if CommandLine.arguments.contains("--check-ui") {
+    do {
+        try menu.verifyInterface()
+        exit(0)
+    } catch {
+        fputs("FAIL  \(error)\n",stderr)
+        exit(1)
+    }
+}
 app.delegate = menu
 app.run()

@@ -23,6 +23,8 @@ jobs:
           persist-credentials: false
       - run: xcrun swiftc --version
       - run: bash build.sh --test
+      - name: Check the native picker and both panel states without playing audio
+        run: build/NativePlayBar.app/Contents/MacOS/NativePlayBar --check-ui
   portable:
     name: Audio queue and local stream
     runs-on: ubuntu-latest
