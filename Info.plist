@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>io.github.othercat.native-airplay-bar</string>
+    <key>CFBundleName</key><string>NativePlayBar</string>
+    <key>CFBundleDisplayName</key><string>同播</string>
+    <key>CFBundleExecutable</key><string>NativePlayBar</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSAudioCaptureUsageDescription</key><string>仅获取你选定的应用所播放的声音，交给原生播放器。录音不会写入文件。</string>
+    <key>NSLocalNetworkUsageDescription</key><string>通过系统的隔空播放控件选择同一网络上的扬声器。</string>
+    <key>NSBonjourServices</key><array><string>_airplay._tcp</string><string>_raop._tcp</string></array>
+</dict>
+</plist>

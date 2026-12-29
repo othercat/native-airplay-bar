@@ -1,0 +1,13 @@
+/build/
+/.build/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+*.dSYM/
+__pycache__/
+*.pyc
+*.log
+*.pcm
+*.wav
+*.aac
+/LocalEvidence/
