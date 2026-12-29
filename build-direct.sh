@@ -51,7 +51,7 @@ if [[ "$mode" != --build ]]; then
     printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize"}' | "$binary" --mcp | grep -q '"airplaybar"'
     xcrun --sdk macosx clang -std=c11 -O2 -Wall -Wextra -Werror Tests/monitor.c Direct/Monitor.c -framework CoreAudio -o "$stage/check-monitor"
     "$stage/check-monitor"
-    xcrun --sdk macosx swiftc -swift-version 5 -O Direct/{Stream,Presets}.swift Tests/direct.swift -o "$stage/check-direct"
+    xcrun --sdk macosx swiftc -swift-version 5 -O Direct/{Stream,Presets,PermissionLights}.swift Tests/direct.swift -o "$stage/check-direct"
     "$stage/check-direct"
     if nm -u "$binary" | grep -E '(_socket|_listen|_NSAppleScript|_AESendMessage)$'; then
         echo "Unexpected relay or automation dependency" >&2

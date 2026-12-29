@@ -4,6 +4,14 @@ import Foundation
 @main
 struct DirectChecks {
     static func main() throws {
+        for trusted in [false,true] {
+            for (state,expected) in [("verified",trusted ? "🟢" : "🟡"),
+                                     ("failed",trusted ? "🟡" : "🔴"),
+                                     ("unknown","🟡"),("notRequired","🟡")] {
+                precondition(PermissionLights(state:state,trusted:trusted).summary == expected)
+            }
+        }
+        print("PASS  All eight permission light combinations")
         var presets = Presets(["bad":4001,"":0])
         precondition(presets.values.isEmpty)
         precondition(presets.save("A",90) && presets.save("B",-30))

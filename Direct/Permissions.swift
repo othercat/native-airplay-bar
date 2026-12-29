@@ -12,7 +12,6 @@ final class PermissionPanel: NSObject {
     private var state = "notRequired"
     private var sourceName = "测试音"
     private var sourceID: String?
-    private var last = ""
     private var checked = 0.0
     private(set) var testing = false
     var snapshot:JSON { ["audio":state,"source":sourceID ?? "test","accessibility":AXIsProcessTrusted()] }
@@ -64,25 +63,52 @@ final class PermissionPanel: NSObject {
         guard now-checked > 1 else { return }
         checked = now
         let trusted = AXIsProcessTrusted()
-        let mark = state == "notRequired" ? "⚪️" : state == "verified" ? "🟢" : state == "failed" ? "🔴" : "🟡"
+        let lights = PermissionLights(state:state,trusted:trusted)
         let label = state == "notRequired" ? "无需录音" : state == "verified" ? "取音已验证" : state == "failed" ? "检测失败" : testing ? "检测中" : "待验证"
-        let other = trusted ? "🟢" : "🔴"
-        let summary = "权限  \(mark)  \(other)"
-        guard last != summary + label + sourceName else { return }
-        last = summary + label + sourceName
-        audio.stringValue = "\(mark) \(sourceName.prefix(17)) · \(label)"
-        ax.stringValue = "\(other) 辅助功能 · " + (trusted ? "已允许" : "未允许（可选）")
-        app?.access.title = summary
+        let audioText = "\(lights.audio) \(sourceName.prefix(17)) · \(label)"
+        let axText = "\(lights.accessibility) 辅助功能 · " + (trusted ? "已允许" : "未允许（可选）")
+        guard audio.stringValue != audioText || ax.stringValue != axText else { return }
+        audio.stringValue = audioText
+        ax.stringValue = axText
+        app?.access.title = "权限  \(lights.summary)"
         app?.access.toolTip = audio.stringValue + "\n" + ax.stringValue
     }
     @objc private func settings() {
         NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
     }
     @objc private func requestAX() {
-        if !AXIsProcessTrusted() {
-            _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:true] as CFDictionary)
+        // macOS may suppress a repeated trust prompt. Always give the user a visible next step.
+        let guide = NSAlert()
+        guide.messageText = AXIsProcessTrusted() ? "辅助功能已允许" : "设置同播的辅助功能权限"
+        let pane: String
+        if #available(macOS 27.3, *) {
+            pane = "系统可能显示「System & App Protection Override」。"
         } else {
-            NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            pane = "进入「隐私与安全性 → 辅助功能」。"
+        }
+        guide.informativeText = """
+        仅 MCP 自动选音箱需要此权限。手动选音箱可以跳过。完整授权可控制整台 Mac，请只授予你信任的应用所需的范围。
+
+        \(pane)请在列表中找到「同播独立版」或「NativePlayDirect」。
+
+        列表中找不到时，点「+」，按 ⇧⌘G，输入下方路径添加当前应用。若授权后仍显示红灯，请退出并重新打开同播。
+        """
+        let path = NSTextField(wrappingLabelWithString:Bundle.main.bundlePath)
+        path.isSelectable = true
+        path.lineBreakMode = .byCharWrapping
+        path.frame.size = NSSize(width:300,height:80)
+        guide.accessoryView = path
+        guide.addButton(withTitle:"打开辅助功能设置")
+        guide.addButton(withTitle:"关闭")
+        guide.beginSheetModal(for:panel) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            let url = URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+            if !NSWorkspace.shared.open(url) {
+                let error = NSAlert()
+                error.messageText = "未能打开辅助功能设置"
+                error.informativeText = "请手动打开「系统设置」中的「隐私与安全性」。\(pane)"
+                error.beginSheetModal(for:self.panel)
+            }
         }
     }
     @objc private func test() {
